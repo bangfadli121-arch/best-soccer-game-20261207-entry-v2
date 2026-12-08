@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Cup — RIMBA FC vs GARUDA FC</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #050914;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f2f5f7; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hidden { display: none !important; }
+  #scoreboard {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: stretch; gap: 0; z-index: 5;
+    background: rgba(8, 14, 28, 0.88); border: 1px solid rgba(255, 210, 63, 0.45);
+    border-radius: 10px; overflow: hidden; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    font-weight: 700; user-select: none;
+  }
+  #scoreboard .team { padding: 10px 14px; font-size: 17px; letter-spacing: 0.5px; display: flex; align-items: center; }
+  #scoreboard .team.home { background: #d7263d; }
+  #scoreboard .team.away { background: #1d5fd6; }
+  #scoreboard .score { padding: 8px 10px; font-size: 24px; min-width: 30px; text-align: center; }
+  #scoreboard .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 12px; }
+  #scoreboard .mid .clock { font-size: 21px; font-variant-numeric: tabular-nums; }
+  #scoreboard .mid .cup { font-size: 10px; letter-spacing: 2px; color: #ffd23f; font-weight: 700; }
+  #hint {
+    position: fixed; left: 14px; bottom: 12px; z-index: 5; font-size: 13px; color: #c8d4e2;
+    background: rgba(8, 14, 28, 0.7); padding: 8px 12px; border-radius: 8px; line-height: 1.5;
+  }
+  #hint b { color: #ffd23f; }
+  #goal-banner {
+    position: fixed; top: 34%; left: 50%; transform: translate(-50%, -50%); z-index: 8;
+    font-size: 64px; font-weight: 900; letter-spacing: 2px; color: #ffd23f;
+    text-shadow: 0 0 24px rgba(255, 210, 63, 0.8), 0 4px 0 rgba(0,0,0,0.4);
+    animation: pop 0.45s ease-out; white-space: nowrap;
+  }
+  @keyframes pop { from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(ellipse at center, rgba(5, 9, 20, 0.55) 0%, rgba(5, 9, 20, 0.88) 100%);
+  }
+  .overlay h1 { font-size: 58px; margin: 0 0 6px; letter-spacing: 3px; color: #ffd23f;
+    text-shadow: 0 0 30px rgba(255, 210, 63, 0.5); }
+  .overlay h2 { font-size: 24px; margin: 0 0 18px; font-weight: 600; color: #e8eef5; }
+  .overlay p { font-size: 16px; color: #c8d4e2; margin: 6px 0; line-height: 1.6; }
+  .overlay .teams { font-size: 20px; font-weight: 700; color: #fff; }
+  .overlay .teams .rh { color: #ff5b6e; } .overlay .teams .ga { color: #6ea8ff; }
+  .overlay .cta { margin-top: 20px; font-size: 18px; font-weight: 700; color: #ffd23f;
+    border: 2px solid #ffd23f; border-radius: 10px; padding: 10px 22px; }
+  #ft-score { font-size: 72px; font-weight: 900; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+  #ft-stats { font-size: 17px; color: #c8d4e2; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="game" aria-label="Night Cup: pertandingan sepak bola 5 lawan 5 di stadion malam"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="scoreboard" aria-label="Skor dan jam pertandingan">
+  <span class="team home">RIMBA FC</span>
+  <span class="score" id="score-h">0</span>
+  <span class="mid"><span class="clock" id="clock">02:00</span><span class="cup">NIGHT CUP &bull; 5v5</span></span>
+  <span class="score" id="score-a">0</span>
+  <span class="team away">GARUDA FC</span>
+</div>
+
+<div id="hint"><b>WASD / Panah</b> gerak &nbsp;&bull;&nbsp; <b>Spasi / Klik</b> tendang ke arah mouse &nbsp;&bull;&nbsp; <b>Shift</b> sprint &nbsp;&bull;&nbsp; <b>P</b> jeda &nbsp;&bull;&nbsp; <b>R</b> ulang</div>
+
+<div id="goal-banner" class="hidden"><span id="goal-banner-text">GOOOOL!</span></div>
+
+<div id="title-screen" class="overlay">
+  <h1>NIGHT CUP</h1>
+  <h2>Pertandingan malam di bawah lampu sorot</h2>
+  <p class="teams"><span class="rh">RIMBA FC</span> &nbsp;vs&nbsp; <span class="ga">GARUDA FC</span></p>
+  <p>5 lawan 5 &bull; 2 menit &bull; kendalikan pemain berlingkar kuning</p>
+  <p>WASD / panah untuk bergerak, Spasi atau klik mouse untuk menendang ke arah kursor.</p>
+  <p class="cta">Tekan Spasi atau klik untuk mulai</p>
+</div>
+
+<div id="fulltime-screen" class="overlay hidden">
+  <h1>FULL-TIME</h1>
+  <div id="ft-score">0 - 0</div>
+  <p id="ft-stats"></p>
+  <p class="cta">Tekan R untuk main lagi</p>
+</div>
+
+<div id="paused-screen" class="overlay hidden">
+  <h1>JEDA</h1>
+  <p class="cta">Tekan P untuk lanjut</p>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
